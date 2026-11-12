@@ -3,75 +3,17 @@
 
 This repository is the official implementation of "AnisoMamba-Reg: Anisotropy-Aware Mamba for Deformable Registration of Cardiac Cine MRI" by Min Sung Lee and Jin Kyu Gahm. The paper is in preparation.
 
-**Checkpoints are not released, so the models have to be retrained.** The MambaMorph baseline can be trained with `--model mm`.
+**Checkpoints are not released, so the models have to be retrained**, and the MambaMorph baseline can be trained with `--model mm`.
 
 ## Highlights
 
-- Unsupervised registration of end-diastole and end-systole cardiac cine MRI. The segmentations are used only for validation and testing.
+- Unsupervised registration of end-diastole and end-systole cardiac cine MRI. The segmentations are used only for validation and testing. Five-fold cross-validation on ACDC (test subjects 101-150).
 - A Flip4 scan: two scan orders, each forward and reversed, share one Mamba module per stage. The slice axis is never down-sampled (patch size (4, 4, 1)).
-- A Siamese shared encoder (sum and difference fusion) and a 4-level Laplacian-pyramid decoder with feature warping, 23,751,039 parameters.
-- Trained with NCC, gradient, multi-scale NCC, inverse consistency and Jacobian folding penalty. Five-fold cross-validation on ACDC (test subjects 101-150).
+- A Siamese shared encoder (sum and difference fusion) and a 4-level Laplacian-pyramid decoder with feature warping, 23,751,039 parameters. Trained with NCC, gradient, multi-scale NCC, inverse consistency and Jacobian folding penalty.
 
-## Installation
+## Results
 
-Python 3.10, CUDA 12.1, PyTorch 2.5.1, mamba-ssm 2.2.4 (NVIDIA H100 PCIe, 80 GB; all runs used one GPU per process). causal-conv1d was not installed for the AnisoMamba-Reg runs (mamba-ssm then uses `torch.nn.Conv1d`).
-
-```bash
-conda create -n amr python=3.10 && conda activate amr
-pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cu121
-pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cu121     # mamba-ssm compiles CUDA kernels: nvcc and ninja are required
-```
-
-## Dataset Preparation
-
-Download ACDC from https://www.creatis.insa-lyon.fr/Challenge/acdc/. ACDC is distributed under CC BY-NC-SA 4.0 for strictly non-commercial scientific research only (see `LICENSE_TERMS.md` in the dataset download); every use must cite Bernard et al., IEEE TMI 37(11), 2018, doi 10.1109/TMI.2018.2837502. Then preprocess it to 1.8 x 1.8 x 10 mm, 128 x 128 x 16:
-
-```bash
-export DATA_ROOT=/path/ws EXP_ROOT=/path/ws/results/exp_main GPU=0      # DATA_ROOT: preprocessed data, EXP_ROOT: training runs
-python code/preprocess/preprocess_acdc.py --acdc-root /path/to/ACDC --out $DATA_ROOT/ACDC_preprocessed_sitk
-```
-
-The cross-validation splits of the paper are in `splits/`. The preprocessing details are in [`docs/TRAINING_DETAILS.md`](docs/TRAINING_DETAILS.md).
-
-## Training
-
-Train AnisoMamba-Reg on the five folds, which run in parallel on one GPU (about 23 h). Run this from the repository root:
-
-```bash
-export DATA_ROOT=/path/ws EXP_ROOT=/path/ws/results/exp_main GPU=0
-for F in 0 1 2 3 4; do
-    EXP_DIR=$EXP_ROOT/CV_acd7full_featwarp_jp1_flip4scan_THW_cv5fold$F
-    mkdir -p $EXP_DIR
-    python code/train/train_cardiac.py \
-        --subj-train splits/cv5_fold${F}_train.pkl --subj-val splits/cv5_fold${F}_val.pkl \
-        --subj-test splits/acdc_test_sitk_subj.pkl \
-        --vol-path $DATA_ROOT/ACDC_preprocessed_sitk/volumes/ --seg-path $DATA_ROOT/ACDC_preprocessed_sitk/segs/ \
-        --model mm-aniso-lap-siam --config-key MambaMorphCardiacAnisoSiam --model-dir $EXP_DIR --gpu $GPU \
-        --batch-size 1 --epochs 500 --steps-per-epoch 10 --lr 1e-4 --no-amp --aug-flip --lr-decay --amsgrad \
-        --image-loss ncc --lambda 0.1 --ic-lambda 1.0 --ms-lambda 0.5 --featwarp --jp-lambda 1.0 \
-        --scan-order THW --flip4scan 2>&1 | tee $EXP_DIR/train.log &
-    [ $F -lt 4 ] && sleep 60
-done
-wait
-```
-
-One fold process needs about 5 GB of GPU memory. The protocol and the loss weights are in [`docs/TRAINING_DETAILS.md`](docs/TRAINING_DETAILS.md).
-
-## Evaluation and Inference
-
-```bash
-# Dice and HD95 of the five fold models and their flow ensemble (--models origin for MambaMorph)
-python code/eval/evaluate.py --run-all --models ours
-# one ED/ES pair, flow ensemble of the five fold models
-python code/infer/infer_pair.py --ed $DATA_ROOT/ACDC_preprocessed_sitk/volumes/patient101_ED.nii.gz --es $DATA_ROOT/ACDC_preprocessed_sitk/volumes/patient101_ES.nii.gz --ckpt $EXP_ROOT/CV_acd7full_featwarp_jp1_flip4scan_THW_cv5fold{0,1,2,3,4}/best_val_dice.pt --out-dir out
-```
-
-`evaluate.py` prints Dice (RV, MYO, LV, mean) and HD95 of each fold and of the flow ensemble, with the mean and SD over the five folds, and writes the per-subject results to `$EXP_ROOT/eval/ours_persubj.csv`.
-`infer_pair.py` writes `out/warped.nii.gz` and `out/flow.npz` (voxel units). One checkpoint gives a single-model result. The header of `code/infer/infer_pair.py` lists all options.
-
-## Quantitative Results
-
-ACDC test set (50 subjects, Table 2). Mean Dice (%) of RV, MYO and LV over both registration directions. Mean and SD over the five fold models.
+ACDC test set (50 subjects). Mean Dice (%) of RV, MYO and LV over both registration directions. Mean and SD over the five fold models.
 
 | Method | Dice (%) |
 |---|---|
@@ -81,36 +23,133 @@ ACDC test set (50 subjects, Table 2). Mean Dice (%) of RV, MYO and LV over both 
 | AnisoMamba-Reg (ours) | 79.21 ± 0.32 |
 | AnisoMamba-Reg (ours), flow ensemble of the five fold models | 79.72 |
 
-## Qualitative Results
-
 <div align=center><img width=100% src="./figures/qualitative_patient102_ensemble.png"/></div>
 
 Moving and fixed images and segmentations, the warped segmentations (top row) and the Jacobian determinant maps (bottom row) of patient102. Voxels with a determinant of 0 or less are outlined in yellow.
+
 The image is derived from ACDC data (patient102) and is shared under CC BY-NC-SA 4.0, see the ACDC terms.
+
+## Installation
+
+- Python 3.10
+- CUDA 12.1
+- PyTorch 2.5.1
+- mamba-ssm 2.2.4
+- GPU: NVIDIA H100 PCIe (80 GB), one GPU per process
+
+mamba-ssm compiles CUDA kernels, so nvcc and ninja are required. causal-conv1d was not installed for the AnisoMamba-Reg runs (mamba-ssm then uses `torch.nn.Conv1d`).
+
+```bash
+conda create -n amr python=3.10 && conda activate amr
+pip install torch==2.5.1 torchvision==0.20.1 \
+    --index-url https://download.pytorch.org/whl/cu121
+pip install -r requirements.txt \
+    --extra-index-url https://download.pytorch.org/whl/cu121
+```
+
+## Dataset Preparation
+
+- Download: https://www.creatis.insa-lyon.fr/Challenge/acdc/
+- License: CC BY-NC-SA 4.0, strictly non-commercial scientific research only, see `LICENSE_TERMS.md` in the dataset download.
+- Citation: every use must cite Bernard et al., IEEE TMI 37(11), 2018, doi 10.1109/TMI.2018.2837502.
+
+Preprocess the data to 1.8 x 1.8 x 10 mm, 128 x 128 x 16. `DATA_ROOT` is the folder for the preprocessed data.
+
+```bash
+export DATA_ROOT=/path/ws
+python code/preprocess/preprocess_acdc.py \
+    --acdc-root /path/to/ACDC --out $DATA_ROOT/ACDC_preprocessed_sitk
+```
+
+The cross-validation splits of the paper are in `splits/`. The preprocessing details are in [`docs/TRAINING_DETAILS.md`](docs/TRAINING_DETAILS.md).
+
+## Training
+
+The protocol and the loss weights are in [`docs/TRAINING_DETAILS.md`](docs/TRAINING_DETAILS.md). Run the commands from the repository root. `EXP_ROOT` is the folder for the training runs.
+
+```bash
+export DATA_ROOT=/path/ws
+export EXP_ROOT=/path/ws/results/exp_main
+export GPU=0
+```
+
+Train AnisoMamba-Reg on one fold (fold 0 here):
+
+```bash
+F=0
+EXP_DIR=$EXP_ROOT/CV_acd7full_featwarp_jp1_flip4scan_THW_cv5fold$F
+mkdir -p $EXP_DIR
+python code/train/train_cardiac.py \
+    --subj-train splits/cv5_fold${F}_train.pkl \
+    --subj-val splits/cv5_fold${F}_val.pkl \
+    --subj-test splits/acdc_test_sitk_subj.pkl \
+    --vol-path $DATA_ROOT/ACDC_preprocessed_sitk/volumes/ \
+    --seg-path $DATA_ROOT/ACDC_preprocessed_sitk/segs/ \
+    --model mm-aniso-lap-siam --config-key MambaMorphCardiacAnisoSiam \
+    --model-dir $EXP_DIR --gpu $GPU --batch-size 1 \
+    --epochs 500 --steps-per-epoch 10 --lr 1e-4 \
+    --no-amp --aug-flip --lr-decay --amsgrad \
+    --image-loss ncc --lambda 0.1 --ic-lambda 1.0 \
+    --ms-lambda 0.5 --featwarp --jp-lambda 1.0 \
+    --scan-order THW --flip4scan 2>&1 | tee $EXP_DIR/train.log
+```
+
+Repeat for F = 0 to 4.
+
+## Evaluation and Inference
+
+Dice and HD95 of the five fold models and their flow ensemble (use `--models origin` for MambaMorph):
+
+```bash
+python code/eval/evaluate.py --run-all --models ours
+```
+
+One ED/ES pair, flow ensemble of the five fold models:
+
+```bash
+python code/infer/infer_pair.py \
+    --ed $DATA_ROOT/ACDC_preprocessed_sitk/volumes/patient101_ED.nii.gz \
+    --es $DATA_ROOT/ACDC_preprocessed_sitk/volumes/patient101_ES.nii.gz \
+    --ckpt $EXP_ROOT/CV_acd7full_featwarp_jp1_flip4scan_THW_cv5fold{0,1,2,3,4}/best_val_dice.pt \
+    --out-dir out
+```
+
+- `evaluate.py` prints Dice (RV, MYO, LV, mean) and HD95 of each fold and of the flow ensemble, with the mean and SD over the five folds.
+- The per-subject results are written to `$EXP_ROOT/eval/ours_persubj.csv`.
+- `infer_pair.py` writes `out/warped.nii.gz` and `out/flow.npz` (voxel units). One checkpoint gives a single-model result. The header of `code/infer/infer_pair.py` lists all options.
 
 ## Known Limitations
 
-The training seeds were not fixed, so retrained numbers differ slightly from the paper. Gradient clipping exists only in `train_cardiac.py`, and the code version used for the paper runs is not recorded. The details are in [`docs/TRAINING_DETAILS.md`](docs/TRAINING_DETAILS.md).
+- The training seeds were not fixed, so retrained numbers differ slightly from the paper.
+- Gradient clipping exists only in `train_cardiac.py`, and the code version used for the paper runs is not recorded.
+- The details are in [`docs/TRAINING_DETAILS.md`](docs/TRAINING_DETAILS.md).
 
 ## Repository Structure
 
 ```
-code/model        AnisoMamba-Reg (MambaMorphOriAnisoLapSiam in TransMorph.py), MambaMorph baseline, losses, generators
-code/train        train_cardiac.py
-code/preprocess   preprocess_acdc.py
-code/eval         evaluate.py: Dice and HD95 evaluation
-code/infer        infer_pair.py: warped image and displacement field of one ED/ES pair
-splits            cross-validation splits of the paper (pkl)
-docs, figures     TRAINING_DETAILS.md; one qualitative figure
-licenses, THIRD_PARTY_NOTICES.md, CITATION.cff, requirements.txt
+code/model              AnisoMamba-Reg (MambaMorphOriAnisoLapSiam in TransMorph.py),
+                        MambaMorph baseline, losses, generators
+code/train              train_cardiac.py
+code/preprocess         preprocess_acdc.py
+code/eval               evaluate.py (Dice and HD95)
+code/infer              infer_pair.py (one ED/ES pair)
+splits                  cross-validation splits of the paper (pkl)
+docs                    TRAINING_DETAILS.md
+figures                 one qualitative figure
+licenses                license texts
+THIRD_PARTY_NOTICES.md  third-party components and their licenses
+CITATION.cff            citation metadata
+requirements.txt        package versions of the paper runs
 ```
 
 ## Citation
 
-The paper is in preparation. The citation will be updated on publication, see `CITATION.cff`. Please also cite ACDC (Bernard et al., 2018) and the works this code is based on (MambaMorph, VoxelMorph, TransMorph).
+- The paper is in preparation. The citation will be updated on publication, see `CITATION.cff`.
+- Please also cite ACDC (Bernard et al., 2018) and the works this code is based on (MambaMorph, VoxelMorph, TransMorph).
 
 ## License and Acknowledgements
 
-Code: MIT (`LICENSE`, Copyright (c) 2026 Min Sung Lee). Parts are derived from MambaMorph (MIT), VoxelMorph (Apache-2.0), TransMorph (MIT) and the Swin Transformer segmentation code base (Apache-2.0); the upstream headers are kept.
-The MIT License applies to the original code of this repository (not to the figure in `figures/`). Third-party components keep their own licenses, see `THIRD_PARTY_NOTICES.md`.
-License texts and notices are in `THIRD_PARTY_NOTICES.md` and `licenses/`. The ACDC data has its own license and is not included.
+- Code: MIT, see `LICENSE` (Copyright (c) 2026 Min Sung Lee). It applies to the original code of this repository.
+- Figure: `figures/qualitative_patient102_ensemble.png` is derived from ACDC data and shared under CC BY-NC-SA 4.0, not under the MIT License.
+- Third-party: parts of the code are derived from MambaMorph (MIT), VoxelMorph (Apache-2.0), TransMorph (MIT) and the Swin Transformer segmentation code base (Apache-2.0), and the upstream headers are kept. These components keep their own licenses. The license texts and notices are in `THIRD_PARTY_NOTICES.md` and `licenses/`.
+- Data: the ACDC data has its own license and is not included.
