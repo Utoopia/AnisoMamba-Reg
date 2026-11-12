@@ -1,0 +1,23 @@
+# checkpoints and run outputs
+*.pt
+*.pth
+*.ckpt
+runs/
+results/exp_main/
+flows*/
+# logs
+*.log
+train_record.txt
+val_record.txt
+# data
+ACDC*/
+*.nii
+*.nii.gz
+*.npz
+# python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+wandb/
+.vscode/
+.idea/

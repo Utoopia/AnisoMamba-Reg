@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "AnisoMamba-Reg: Anisotropy-Aware Mamba for Deformable Registration of Cardiac Cine MRI"
+type: software
+authors:
+  - family-names: "Lee"
+    given-names: "Min Sung"
+  - family-names: "Gahm"
+    given-names: "Jin Kyu"
+license: MIT

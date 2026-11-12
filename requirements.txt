@@ -1,0 +1,19 @@
+# Environment of the paper runs (Python 3.10.14, CUDA 12.1, NVIDIA H100 PCIe). Versions below were read from the environment that was used.
+# Install PyTorch first:  pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cu121
+torch==2.5.1+cu121
+torchvision==0.20.1+cu121
+triton==3.1.0
+mamba-ssm==2.2.4          # needs a CUDA toolchain (builds CUDA kernels); see https://github.com/state-spaces/mamba
+timm==0.9.16
+einops==0.8.2
+ml-collections==1.1.0
+numpy==2.2.6
+scipy==1.15.3
+pandas==2.3.3
+nibabel==5.4.2
+SimpleITK==2.5.5
+scikit-image==0.25.2
+matplotlib==3.10.5
+voxelmorph==0.2
+neurite==0.2
+pystrum==0.4
