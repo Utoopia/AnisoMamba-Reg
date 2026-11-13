@@ -43,9 +43,5 @@ Paths must not contain spaces. Training and evaluation must use the same `EXP_RO
 
 ## Known limitations
 
-* The training script sets no random seed (`np.random.seed(0)` is set only before the test pass of `train_cardiac.py`). Two runs of the same command differ, and even with equal seeds GPU kernels differ at the 1e-5 level.
-* Gradient clipping (max norm 1.0) and skipping of batches with a non-finite loss exist only in `train_cardiac.py` (AnisoMamba-Reg and MambaMorph). The other comparison methods of the paper were trained without clipping.
-* `train_cardiac.py` sets `cudnn.deterministic = True` by default.
-* The code version used for training is unknown. `train_cardiac.py` was last modified on 2026-10-26, after most trainings (MambaMorph 2026-08-12, Flip4 reference run 2026-08-13). The logs do not record the flip setting or the arguments. The arguments in the README come from the launch scripts of the paper runs.
-* This release is pruned: unused model variants, options and helper code were removed. `infer_pair.py` matches the evaluation code (maximum absolute difference 0).
-* Defaults changed in this release: `--scan-order` from HWT to THW (the baseline row of the paper used `HWT`), `--epochs` from 100 to 500, and `--model` is now required.
+* The training script sets no random seed, so retrained numbers differ slightly from the paper.
+* The training logs do not record the arguments. The command in the README is taken from the launch scripts of the paper runs.

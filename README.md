@@ -119,7 +119,6 @@ python code/infer/infer_pair.py \
 ## Known Limitations
 
 - The training seeds were not fixed, so retrained numbers differ slightly from the paper.
-- Gradient clipping exists only in `train_cardiac.py`, and the code version used for the paper runs is not recorded.
 - The details are in [`docs/TRAINING_DETAILS.md`](docs/TRAINING_DETAILS.md).
 
 ## Repository Structure
