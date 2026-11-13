@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""ACDC preprocessing to 1.8 x 1.8 x 10 mm, 128 x 128 x 16 (ACDC_preprocessed_sitk).
+"""
+ACDC preprocessing to 1.8 x 1.8 x 10 mm, 128 x 128 x 16 (ACDC_preprocessed_sitk).
 
 Modified by Min Sung Lee (2026): command-line interface and full-dataset mode added to the reverse-engineered script.
 """

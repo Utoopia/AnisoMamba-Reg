@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Evaluation of AnisoMamba-Reg and the MambaMorph baseline on the ACDC test set.
+"""
+Evaluation of AnisoMamba-Reg and the MambaMorph baseline on the ACDC test set.
 
 Label Dice (RV, MYO, LV) and HD95 of the five fold models and of their flow ensemble, both registration
 directions averaged. The per-subject results go to <out-dir>/<model>_persubj.csv and a summary table is printed.

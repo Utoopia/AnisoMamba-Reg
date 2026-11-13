@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Single-pair inference: registers one ED/ES pair and writes the warped image and the displacement field.
+"""
+Single-pair inference: registers one ED/ES pair and writes the warped image and the displacement field.
 usage: python code/infer/infer_pair.py --ed ED.nii.gz --es ES.nii.gz --ckpt CKPT [CKPT ...] --out-dir OUT [--direction es2ed|ed2es] [--moving-label LABEL.nii.gz] [--flow-format npz|nii]
 Input: preprocessed 128x128x16 NIfTI (1.8x1.8x10 mm); several checkpoints give a flow ensemble; a GPU is required.
 Output: warped.nii.gz, flow.npz ((3, H, W, D), voxel units), warped_label.nii.gz (with --moving-label), infer_info.json.

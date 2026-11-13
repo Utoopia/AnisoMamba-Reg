@@ -1,9 +1,11 @@
-"""Mamba scan layers used by AnisoMamba-Reg.
+"""
+Mamba scan layers used by AnisoMamba-Reg.
 
   * MambaLayer: single-scan Mamba layer of the MambaMorph baseline
     (derived from https://github.com/Guo-Stone/MambaMorph, MIT License, Copyright (c) 2024 Guo-Stone).
 
-Modified by Min Sung Lee (2026): removed unused scan layers."""
+Modified by Min Sung Lee (2026): removed unused scan layers.
+"""
 
 import torch
 from torch import nn

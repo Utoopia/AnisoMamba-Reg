@@ -1,4 +1,5 @@
-"""Data generators for ACDC cardiac registration (ED and ES pairs).
+"""
+Data generators for ACDC cardiac registration (ED and ES pairs).
 
 Derived from the VoxelMorph generators (https://github.com/voxelmorph/voxelmorph, Apache License 2.0,
 Copyright 2020 Adrian V. Dalca, as stated in the VoxelMorph script headers) as modified in MambaMorph

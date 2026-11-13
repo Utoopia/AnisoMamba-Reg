@@ -1,4 +1,5 @@
-"""Loss functions used in training: local NCC and the gradient regularizer.
+"""
+Loss functions used in training: local NCC and the gradient regularizer.
 
 NCC and Grad follow the VoxelMorph implementation (https://github.com/voxelmorph/voxelmorph, Apache License 2.0,
 Copyright 2020 Adrian V. Dalca, as stated in the VoxelMorph script headers) as distributed in MambaMorph

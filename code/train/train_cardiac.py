@@ -1,4 +1,5 @@
-"""Training script for AnisoMamba-Reg and the MambaMorph baseline (--model mm).
+"""
+Training script for AnisoMamba-Reg and the MambaMorph baseline (--model mm).
 
 Based on train_cross.py of MambaMorph (https://github.com/Guo-Stone/MambaMorph, MIT License,
 Copyright (c) 2024 Guo-Stone), which in turn builds on the VoxelMorph training scripts

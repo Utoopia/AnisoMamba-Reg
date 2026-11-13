@@ -10,12 +10,14 @@ Protocol of all runs (`code/train/train_cardiac.py`):
 * `--steps-per-epoch` (10 in all runs) is only the interval in epochs between `NNNN.pt` snapshots.
 * Adam with AMSGrad, learning rate 1e-4 with polynomial decay `lr (1 - epoch/epochs)^0.9` per epoch, fp32 (`--no-amp`), gradient-norm clipping at 1.0.
 * Augmentation: random flip along H or W (one axis per step, probability 0.5, never the slice axis) of both images and the label maps. No other augmentation.
-* Loss of AnisoMamba-Reg: NCC (window 9) + 0.1 x gradient (L2) + 0.5 x multi-scale NCC (4 levels, weights 0.25 / 0.5 / 0.75 / 1.0) + 1.0 x inverse consistency + 1.0 x Jacobian folding penalty.
+* Loss of AnisoMamba-Reg: NCC (window 9) + 0.1 x gradient (L2) + 0.5 x multi-scale NCC (window 3, average pooling by (r, r, 1) for r = 16, 8, 4, 2, weights 0.25 / 0.5 / 0.75 / 1.0 from coarse to fine) + 1.0 x inverse consistency + 1.0 x Jacobian folding penalty.
 * The gradient term has an effective coefficient of 0.2, not 0.1. `--lambda 0.1` is the weight, and the loss function `Grad("l2", loss_mult=args.int_downsize)` multiplies the mean squared difference by `loss_mult` = 2 (`--int-downsize` default 2).
 * After every epoch both directions of the 20 validation subjects are evaluated (mean label Dice of RV, MYO, LV). `best_val_dice.pt` is overwritten when this value is strictly larger than the best so far. It is the checkpoint used for testing.
   For Flip4 the last improvement was at epoch 35, 22, 42, 16 and 30 (folds 0-4) and the validation Dice fell afterwards (fold 0: 0.811 at epoch 35, 0.797 at epoch 500). The selected checkpoints come from early epochs.
 
 The README has the command for one fold.
+
+`--scan-order` is the order in which the tokens are flattened. The last letter is the fastest varying axis, and T is the slice axis. The default THW together with `--flip4scan` gives the Flip4 scan of the paper (the in-plane orders THW and TWH, each forward and reversed). The paper names a path by its fastest axis first and uses H and W for the second and the first array axis, so THW, TWH and HWT correspond to HWD, WHD and DHW of the paper. The Baseline row of the paper (slice axis varying fastest) used `--scan-order HWT` without `--flip4scan`.
 
 The MambaMorph baseline uses `--model mm --config-key MambaMorphCardiac` with the same common arguments and without `--ic-lambda`, `--ms-lambda`, `--jp-lambda`, `--featwarp`, `--scan-order` and `--flip4scan`. Its run folder is `CV_origin_mm`.
 
