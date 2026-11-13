@@ -13,7 +13,7 @@ This repository is the official implementation of "AnisoMamba-Reg: Anisotropy-Aw
 
 ## Results
 
-ACDC test set (50 subjects). Mean Dice (%) of RV, MYO and LV over both registration directions. Mean and SD over the five fold models.
+ACDC test set (50 subjects). Mean Dice (%) of RV, MYO and LV over both registration directions. Mean and SD over the five fold models. Numbers are those reported in the paper.
 
 | Method | Dice (%) |
 |---|---|
@@ -25,9 +25,7 @@ ACDC test set (50 subjects). Mean Dice (%) of RV, MYO and LV over both registrat
 
 <div align=center><img width=100% src="./figures/qualitative_patient102_ensemble.png"/></div>
 
-Moving and fixed images and segmentations, the warped segmentations (top row) and the Jacobian determinant maps (bottom row) of patient102. Voxels with a determinant of 0 or less are outlined in yellow.
-
-The image is derived from ACDC data (patient102) and is shared under CC BY-NC-SA 4.0, see the ACDC terms.
+Moving and fixed images and segmentations, the warped segmentations (top row) and the Jacobian determinant maps (bottom row) of patient102. Voxels with a determinant of 0 or less are outlined in yellow. The figure is derived from ACDC data (CC BY-NC-SA 4.0).
 
 ## Installation
 
@@ -37,21 +35,21 @@ The image is derived from ACDC data (patient102) and is shared under CC BY-NC-SA
 - mamba-ssm 2.2.4
 - GPU: NVIDIA H100 PCIe (80 GB), one GPU per process
 
-mamba-ssm compiles CUDA kernels, so nvcc and ninja are required. causal-conv1d was not installed for the AnisoMamba-Reg runs (mamba-ssm then uses `torch.nn.Conv1d`).
+mamba-ssm 2.2.4 is installed with `--no-build-isolation`, so that it uses the installed PyTorch (pip would otherwise pick a different one). transformers is pinned because newer versions break mamba-ssm 2.2.4. If no prebuilt wheel is found, mamba-ssm is compiled from source, which requires nvcc (CUDA 12.1). causal-conv1d was not installed for the AnisoMamba-Reg runs (mamba-ssm then uses `torch.nn.Conv1d`).
 
 ```bash
 conda create -n amr python=3.10 && conda activate amr
 pip install torch==2.5.1 torchvision==0.20.1 \
     --index-url https://download.pytorch.org/whl/cu121
+pip install ninja transformers==4.39.3
+pip install mamba-ssm==2.2.4 --no-build-isolation
 pip install -r requirements.txt \
     --extra-index-url https://download.pytorch.org/whl/cu121
 ```
 
 ## Dataset Preparation
 
-- Download: https://www.creatis.insa-lyon.fr/Challenge/acdc/
-- License: CC BY-NC-SA 4.0, strictly non-commercial scientific research only, see `LICENSE_TERMS.md` in the dataset download.
-- Citation: every use must cite Bernard et al., IEEE TMI 37(11), 2018, doi 10.1109/TMI.2018.2837502.
+We use the ACDC cardiac cine-MRI dataset, which is available for non-commercial research only. Please download it from the [official page](https://www.creatis.insa-lyon.fr/Challenge/acdc/), cite Bernard et al. (IEEE TMI, 2018) and follow its terms of use (CC BY-NC-SA 4.0). The data is not included in this repository.
 
 Preprocess the data to 1.8 x 1.8 x 10 mm, 128 x 128 x 16. `DATA_ROOT` is the folder for the preprocessed data.
 
@@ -144,12 +142,23 @@ requirements.txt        package versions of the paper runs
 
 ## Citation
 
-- The paper is in preparation. The citation will be updated on publication, see `CITATION.cff`.
-- Please also cite ACDC (Bernard et al., 2018) and the works this code is based on (MambaMorph, VoxelMorph, TransMorph).
+If you find this code useful, please cite our paper (the manuscript is in preparation, and this entry will be updated on publication):
 
-## License and Acknowledgements
+```bibtex
+@misc{lee2026anisomambareg,
+  title  = {AnisoMamba-Reg: Anisotropy-Aware Mamba for Deformable Registration of Cardiac Cine MRI},
+  author = {Lee, Min Sung and Gahm, Jin Kyu},
+  year   = {2026},
+  note   = {Manuscript in preparation}
+}
+```
 
-- Code: MIT, see `LICENSE` (Copyright (c) 2026 Min Sung Lee). It applies to the original code of this repository.
-- Figure: `figures/qualitative_patient102_ensemble.png` is derived from ACDC data and shared under CC BY-NC-SA 4.0, not under the MIT License.
-- Third-party: parts of the code are derived from MambaMorph (MIT), VoxelMorph (Apache-2.0), TransMorph (MIT) and the Swin Transformer segmentation code base (Apache-2.0), and the upstream headers are kept. These components keep their own licenses. The license texts and notices are in `THIRD_PARTY_NOTICES.md` and `licenses/`.
-- Data: the ACDC data has its own license and is not included.
+Please also cite ACDC (Bernard et al., 2018) and the works this design builds on (MemWarp, MambaMorph, VoxelMorph, TransMorph).
+
+## License
+
+This code is released under the MIT License, see `LICENSE`. Third-party code and the figure keep their own licenses, see `THIRD_PARTY_NOTICES.md`.
+
+## Acknowledgements
+
+The network design is inspired by MemWarp and MambaMorph. Parts of the code derive from MambaMorph, VoxelMorph, TransMorph and the Swin Transformer segmentation code base, see `THIRD_PARTY_NOTICES.md`.
