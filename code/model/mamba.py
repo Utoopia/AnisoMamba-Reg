@@ -1,68 +1,15 @@
 """
 Mamba scan layers used by AnisoMamba-Reg.
 
-  * MambaLayer: single-scan Mamba layer of the MambaMorph baseline
-    (derived from https://github.com/Guo-Stone/MambaMorph, MIT License, Copyright (c) 2024 Guo-Stone).
+  * FlexScanMambaLayer: multi-scan Mamba layer (the Flip4 scan of the paper), derived from MambaLayer
+    (https://github.com/Guo-Stone/MambaMorph, MIT License, Copyright (c) 2024 Guo-Stone).
 
-Modified by Min Sung Lee (2026): removed unused scan layers.
+Modified by Min Sung Lee (2026): removed unused scan layers and the MambaLayer of the MambaMorph baseline.
 """
 
 import torch
 from torch import nn
 from mamba_ssm import Mamba
-
-
-class MambaLayer(nn.Module):
-    def __init__(self, dim, d_state=16, d_conv=4, expand=2, downsample=None, depth=1):
-        super().__init__()
-        self.dim = dim
-        self.depth = depth
-        self.norm = nn.LayerNorm(dim)
-        self.mamba = Mamba(
-            d_model=dim,
-            d_state=d_state,
-            d_conv=d_conv,
-            expand=expand,
-        )
-        if depth > 1:
-            self.extra_norms = nn.ModuleList([nn.LayerNorm(dim) for _ in range(depth - 1)])
-            self.extra_mambas = nn.ModuleList(
-                [
-                    Mamba(d_model=dim, d_state=d_state, d_conv=d_conv, expand=expand)
-                    for _ in range(depth - 1)
-                ]
-            )
-        # patch merging layer
-        if downsample is not None:
-            self.downsample = downsample(dim=dim, norm_layer=nn.LayerNorm, reduce_factor=4)
-        else:
-            self.downsample = None
-
-    def forward(self, x, H, W, T):
-        B, C = x.shape[0], x.shape[-1]
-        assert C == self.dim
-        x_norm = self.norm(x)
-        if x_norm.dtype == torch.float16:
-            x_norm = x_norm.type(torch.float32)
-        x_mamba = self.mamba(x_norm)
-        if self.depth == 1:
-            x = x_mamba.type(x.dtype)
-        else:
-            x = x + x_mamba.type(x.dtype)  # depth>1: residual
-            for i in range(self.depth - 1):
-                x_norm = self.extra_norms[i](x)
-                if x_norm.dtype == torch.float16:
-                    x_norm = x_norm.type(torch.float32)
-                x_mamba = self.extra_mambas[i](x_norm)
-                x = x + x_mamba.type(x.dtype)
-
-        if self.downsample is not None:
-            x_down = self.downsample(x, H, W, T)
-            Wh, Ww, Wt = (H + 1) // 2, (W + 1) // 2, (T + 1) // 2
-            return x, H, W, T, x_down, Wh, Ww, Wt
-        else:
-            return x, H, W, T, x, H, W, T
-
 
 _SCAN_PERMS = {
     "HWT": (0, 1, 2, 3, 4),

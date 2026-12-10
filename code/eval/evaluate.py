@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-Evaluation of AnisoMamba-Reg and the MambaMorph baseline on the ACDC test set.
+Evaluation of AnisoMamba-Reg on the ACDC test set.
 
 Label Dice (RV, MYO, LV) and HD95 of the five fold models and of their flow ensemble, both registration
 directions averaged. The per-subject results go to <out-dir>/<model>_persubj.csv and a summary table is printed.
 
-usage: python evaluate.py --run-all --models ours [origin] [--gpu 0] [--out-dir DIR] [--folds 0 1 2 3 4]
+usage: python evaluate.py --run-all --models ours [--gpu 0] [--out-dir DIR] [--folds 0 1 2 3 4]
 Needs DATA_ROOT and EXP_ROOT (see README), a GPU, and the checkpoints <prefix>_cv5fold{0-4}/best_val_dice.pt in EXP_ROOT.
 
 Modified by Min Sung Lee (2026): paths via environment variables; comparison-model branches removed.
@@ -20,8 +20,7 @@ import amr_env as env
 SELF = os.path.abspath(__file__)
 
 MODELS = {
-    "ours": dict(family="ours", prefix="CV_acd7full_featwarp_jp1_flip4scan_THW"),
-    "origin": dict(family="origin", prefix="CV_origin_mm"),
+    "ours": dict(prefix="CV_acd7full_featwarp_jp1_flip4scan_THW"),
 }
 LABELS = [1, 2, 3]
 LNAME = {1: "RV", 2: "MYO", 3: "LV"}
@@ -77,7 +76,6 @@ def worker(a):
     torch.set_num_threads(4)
     device = "cuda"
     spec = MODELS[a.model]
-    fam = spec["family"]
     t_start = time.time()
 
     ckpt_paths = resolve_ckpts(spec, a.folds)
@@ -87,18 +85,12 @@ def worker(a):
     import TransMorph, configs_TransMorph as configs
 
     def build():
-        if fam == "origin":
-            from TransMorph import CONFIGS as CFGS
-
-            return TransMorph.MambaMorphOri(CFGS["MambaMorphCardiac"], if_flip4scan=False)
         cfg = configs.get_3DReg_config_cardiac_aniso_siam()
         return TransMorph.MambaMorphOriAnisoLapSiam(
             cfg,
             scan_order="THW",
             if_featwarp=True,
             if_flip4scan=True,
-            fusion_mode="sumdiff",
-            shared_encoder=True,
         )
 
     def flow_of(m, mv, fx):
@@ -288,7 +280,7 @@ if __name__ == "__main__":
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     p.add_argument("--run-all", action="store_true", help="evaluate every model of --models")
-    p.add_argument("--models", nargs="+", default=["ours", "origin"], choices=list(MODELS))
+    p.add_argument("--models", nargs="+", default=["ours"], choices=list(MODELS))
     p.add_argument("--folds", type=int, nargs="+", default=[0, 1, 2, 3, 4])
     p.add_argument("--gpu", default="0")
     p.add_argument("--out-dir", default=None, help="default: <EXP_ROOT>/eval")

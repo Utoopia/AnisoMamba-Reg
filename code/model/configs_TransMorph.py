@@ -7,7 +7,7 @@ jchen245@jhmi.edu
 # The block above is the header of the upstream file (TransMorph, MIT License, Copyright (c) 2021 Junyu Chen), kept verbatim.
 # Config style follows TransMorph (Junyu Chen, Johns Hopkins University) and MambaMorph
 # (https://github.com/Guo-Stone/MambaMorph, MIT License, Copyright (c) 2024 Guo-Stone).
-# Modified by Min Sung Lee (2026): kept only the configurations used in the paper.
+# Modified by Min Sung Lee (2026): kept only the configuration of AnisoMamba-Reg.
 import ml_collections
 
 """
@@ -38,31 +38,6 @@ out_indices (tuple(int)): Indices of Transformer blocks to output features. Defa
 reg_head_chan (int): Number of channels in the registration head (i.e., the final convolutional layer) 
 img_size (int | tuple(int)): Input image size, e.g., (160, 192, 224)
 """
-
-
-def get_3DReg_config_cardiac():
-    """MambaMorph baseline config for cardiac volumes of size (128, 128, 16).
-    Based on the original get_3DMambaMorph_config; only img_size differs.
-    """
-    config = ml_collections.ConfigDict()
-    config.if_transskip = True
-    config.if_convskip = True
-    config.patch_size = 4
-    config.in_chans = 2
-    config.embed_dim = 96
-    config.depths = (2, 2, 4)
-    config.drop_rate = 0
-    config.ape = False
-    config.spe = True
-    config.rpe = False
-    config.patch_norm = True
-    config.out_indices = (0, 1, 2)
-    config.reg_head_chan = 16
-    config.img_size = (128, 128, 16)
-    config.d_state = 16
-    config.d_conv = 4
-    config.expand = 2
-    return config
 
 
 def get_3DReg_config_cardiac_aniso_siam():

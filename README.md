@@ -1,9 +1,9 @@
 # AnisoMamba-Reg
 [![Pytorch](https://img.shields.io/badge/Implemented%20in-Pytorch-red.svg)](https://pytorch.org/) <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-yellow.svg"></a>
 
-This repository is the official implementation of "AnisoMamba-Reg: Anisotropy-Aware Mamba for Deformable Registration of Cardiac Cine MRI" by Min Sung Lee and Jin Kyu Gahm. The paper is in preparation.
+This repository is the official implementation of "AnisoMamba-Reg: Anisotropy-Aware Mamba Encoding for Unsupervised Deformable Registration of Cardiac Cine MRI" by Min Sung Lee, Hye Won Lee and Jin Kyu Gahm. The paper is in preparation.
 
-**Checkpoints are not released, so the models have to be retrained**, and the MambaMorph baseline can be trained with `--model mm`.
+**Checkpoints are not released, so the models have to be retrained.**
 
 ## Highlights
 
@@ -20,8 +20,8 @@ ACDC test set (50 subjects). Mean Dice (%) of RV, MYO and LV over both registrat
 | Initial (unregistered) | 58.14 |
 | MambaMorph | 74.12 ± 0.36 |
 | LapWarp | 78.05 ± 0.36 |
-| AnisoMamba-Reg (ours) | 79.21 ± 0.32 |
-| AnisoMamba-Reg (ours), flow ensemble of the five fold models | 79.72 |
+| AnisoMamba-Reg (ours) | 80.43 ± 0.25 |
+| AnisoMamba-Reg (ours), flow ensemble of the five fold models | 80.86 |
 
 <div align=center><img width=100% src="./figures/qualitative_patient102_ensemble.png"/></div>
 
@@ -89,14 +89,14 @@ python code/train/train_cardiac.py \
     --no-amp --aug-flip --lr-decay --amsgrad \
     --image-loss ncc --lambda 0.1 --ic-lambda 1.0 \
     --ms-lambda 0.5 --featwarp --jp-lambda 1.0 \
-    --scan-order THW --flip4scan 2>&1 | tee $EXP_DIR/train.log
+    --scan-order THW --flip4scan --seed 1234 2>&1 | tee $EXP_DIR/train.log
 ```
 
 Repeat for F = 0 to 4.
 
 ## Evaluation and Inference
 
-Dice and HD95 of the five fold models and their flow ensemble (use `--models origin` for MambaMorph):
+Dice and HD95 of the five fold models and their flow ensemble:
 
 ```bash
 python code/eval/evaluate.py --run-all --models ours
@@ -118,14 +118,14 @@ python code/infer/infer_pair.py \
 
 ## Known Limitations
 
-- The training seeds were not fixed, so retrained numbers differ slightly from the paper.
+- Results in the paper were obtained with seed 1234; exact reproduction is not guaranteed because of non-deterministic CUDA operations.
 - The details are in [`docs/TRAINING_DETAILS.md`](docs/TRAINING_DETAILS.md).
 
 ## Repository Structure
 
 ```
 code/model              AnisoMamba-Reg (MambaMorphOriAnisoLapSiam in TransMorph.py),
-                        MambaMorph baseline, losses, generators
+                        losses, generators
 code/train              train_cardiac.py
 code/preprocess         preprocess_acdc.py
 code/eval               evaluate.py (Dice and HD95)
@@ -145,8 +145,8 @@ If you find this code useful, please cite our paper (the manuscript is in prepar
 
 ```bibtex
 @misc{lee2026anisomambareg,
-  title  = {AnisoMamba-Reg: Anisotropy-Aware Mamba for Deformable Registration of Cardiac Cine MRI},
-  author = {Lee, Min Sung and Gahm, Jin Kyu},
+  title  = {AnisoMamba-Reg: Anisotropy-Aware Mamba Encoding for Unsupervised Deformable Registration of Cardiac Cine MRI},
+  author = {Lee, Min Sung and Lee, Hye Won and Gahm, Jin Kyu},
   year   = {2026},
   note   = {Manuscript in preparation}
 }

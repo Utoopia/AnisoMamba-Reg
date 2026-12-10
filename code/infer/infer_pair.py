@@ -40,58 +40,15 @@ def get_args(argv=None):
     )
     p.add_argument("--flow-format", default="npz", choices=["npz", "nii"])
     p.add_argument("--gpu", default="0")
-    p.add_argument(
-        "--model-type",
-        default="aniso-lap-siam",
-        choices=["aniso-lap-siam", "origin"],
-        help="origin = MambaMorph baseline (MambaMorphOri)",
-    )
-    p.add_argument("--featwarp", action=argparse.BooleanOptionalAction, default=True)
-    p.add_argument("--flip4scan", action=argparse.BooleanOptionalAction, default=True)
-    p.add_argument(
-        "--scan-order", default="THW", choices=["HWT", "THW", "HTW", "WHT", "WTH", "TWH"]
-    )
-    p.add_argument("--multiscan", action="store_true")
-    p.add_argument("--multiscan4", action="store_true")
-    p.add_argument("--tri6scan", action="store_true")
-    p.add_argument(
-        "--fusion-mode",
-        default="sumdiff",
-        choices=["sumdiff", "concat", "sum_only", "diff_only", "early"],
-    )
-    p.add_argument("--patch-size", type=int, nargs=3, default=None)
-    p.add_argument("--no-shared-encoder", action="store_true")
-    p.add_argument("--direct-disp", action="store_true")
-    p.add_argument("--nofine", action="store_true")
     return p.parse_args(argv)
 
 
 # the model is built with the same options as in train_cardiac.py and evaluate.py
 def build_and_load(args, ckpt, device, torch, TransMorph, configs):
-    if args.model_type == "origin":
-        from TransMorph import CONFIGS as CFGS
-
-        m = TransMorph.MambaMorphOri(CFGS["MambaMorphCardiac"], if_flip4scan=args.flip4scan)
-    else:
-        config = configs.get_3DReg_config_cardiac_aniso_siam()
-        if args.patch_size is not None:
-            import copy
-
-            config = copy.deepcopy(config)
-            config.patch_size = tuple(args.patch_size)
-        m = TransMorph.MambaMorphOriAnisoLapSiam(
-            config,
-            scan_order=args.scan_order,
-            if_featwarp=args.featwarp,
-            if_flip4scan=args.flip4scan,
-            if_multiscan=args.multiscan,
-            if_multiscan4=args.multiscan4,
-            if_tri6scan=args.tri6scan,
-            fusion_mode=args.fusion_mode,
-            shared_encoder=not args.no_shared_encoder,
-            if_direct_disp=args.direct_disp,
-            if_nofine=args.nofine,
-        )
+    config = configs.get_3DReg_config_cardiac_aniso_siam()
+    m = TransMorph.MambaMorphOriAnisoLapSiam(
+        config, scan_order="THW", if_featwarp=True, if_flip4scan=True
+    )
     m.load_state_dict(torch.load(ckpt, map_location=device))
     m.to(device).eval()
     return m

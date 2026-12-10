@@ -1,11 +1,12 @@
 """
-Training script for AnisoMamba-Reg and the MambaMorph baseline (--model mm).
+Training script for AnisoMamba-Reg.
 
 Based on train_cross.py of MambaMorph (https://github.com/Guo-Stone/MambaMorph, MIT License,
 Copyright (c) 2024 Guo-Stone), which in turn builds on the VoxelMorph training scripts
 (https://github.com/voxelmorph/voxelmorph, Apache License 2.0, Copyright 2020 Adrian V. Dalca, as stated in the VoxelMorph script headers).
 Modified by Min Sung Lee (2026): cardiac data pipeline, AnisoMamba-Reg model options, IC / Jacobian-penalty /
-multi-scale losses, polynomial lr decay, validation-based checkpoint selection; removed unused model variants.
+multi-scale losses, polynomial lr decay, validation-based checkpoint selection, --seed; removed unused model
+variants and the MambaMorph baseline.
 """
 
 import os
@@ -87,58 +88,38 @@ parser.add_argument(
     "--model",
     type=str,
     required=True,
-    choices=["mm", "mm-aniso-lap-siam"],
-    help="mm: MambaMorph baseline | mm-aniso-lap-siam: AnisoMamba-Reg",
+    choices=["mm-aniso-lap-siam"],
+    help="mm-aniso-lap-siam: AnisoMamba-Reg",
 )
 parser.add_argument(
     "--config-key",
     type=str,
     default="MambaMorphCardiacAnisoSiam",
-    help="key of CONFIGS (MambaMorphCardiac for --model mm, MambaMorphCardiacAnisoSiam for AnisoMamba-Reg)",
+    choices=["MambaMorphCardiacAnisoSiam"],
+    help="key of CONFIGS (MambaMorphCardiacAnisoSiam for AnisoMamba-Reg)",
 )
 parser.add_argument(
     "--scan-order",
     type=str,
     default="THW",
-    choices=["HWT", "THW", "HTW", "WHT", "WTH", "TWH"],
-    help='base scan axis order of the Mamba layers (the paper "Baseline" row used HWT)',
-)
-parser.add_argument("--multiscan", action="store_true", help="2-scan: THW + TWH")
-parser.add_argument("--multiscan4", action="store_true", help="4-scan: THW + TWH + HWT + WHT")
-parser.add_argument(
-    "--flip4scan", action="store_true", help="Flip4: THW + TWH, each forward and reversed"
+    choices=["THW"],
+    help="base scan axis order of the Mamba layers (THW with --flip4scan is the Flip4 scan of the paper)",
 )
 parser.add_argument(
-    "--tri6scan", action="store_true", help="6-scan: THW + HWT + WHT, each forward and reversed"
-)
-parser.add_argument(
-    "--featwarp", action="store_true", help="feature warping of the source encoder skips (1/8, 1/4)"
-)
-parser.add_argument(
-    "--nofine", action="store_true", help="no VecInt at the finest level (vel_full + pyramid_corr)"
-)
-parser.add_argument(
-    "--direct-disp",
+    "--flip4scan",
     action="store_true",
-    help="direct displacement: remove VecInt at all pyramid levels (use together with --nofine)",
+    help="Flip4: THW + TWH, each forward and reversed (required)",
 )
 parser.add_argument(
-    "--fusion-mode",
-    default="sumdiff",
-    choices=["sumdiff", "concat", "sum_only", "diff_only", "early"],
-    help="sumdiff: sum/difference fusion (ours) | concat | early: early fusion (single encoder, no feature warping)",
+    "--featwarp",
+    action="store_true",
+    help="feature warping of the source encoder skips (1/8, 1/4) (required)",
 )
 parser.add_argument(
-    "--patch-size",
+    "--seed",
     type=int,
-    nargs=3,
-    default=None,
-    help="override the patch size of the config (default (4, 4, 1)), e.g. --patch-size 4 4 4",
-)
-parser.add_argument(
-    "--no-shared-encoder",
-    action="store_true",
-    help="independent source / target encoders (parameters of the encoder doubled)",
+    default=1234,
+    help="seed of python, numpy and torch (the paper runs used 1234)",
 )
 
 parser.add_argument("--image-loss", default="ncc", choices=["ncc"])
@@ -173,7 +154,11 @@ parser.add_argument(
 )
 
 args = parser.parse_args()
-print(f"[MODE] UNSUPERVISED  (image_loss={args.image_loss})")
+random.seed(args.seed)
+np.random.seed(args.seed)
+torch.manual_seed(args.seed)
+torch.cuda.manual_seed_all(args.seed)
+print(f"[MODE] UNSUPERVISED  (image_loss={args.image_loss}, seed={args.seed})")
 
 
 @contextmanager
@@ -243,32 +228,14 @@ config = CONFIGS_TM[args.config_key]
 assert (
     tuple(config.img_size) == inshape
 ), f"config.img_size {config.img_size} != data inshape {inshape}"
-if args.model == "mm":
-    model = TransMorph.MambaMorphOri(config, if_flip4scan=args.flip4scan)
-    if args.load_model:
-        model.load_state_dict(torch.load(args.load_model))
-elif args.model == "mm-aniso-lap-siam":
-    if args.patch_size is not None:
-        import copy as _copy
-
-        config = _copy.deepcopy(config)
-        config.patch_size = tuple(args.patch_size)
-        print(f"[config override] patch_size = {config.patch_size}")
-    model = TransMorph.MambaMorphOriAnisoLapSiam(
-        config,
-        scan_order=args.scan_order,
-        if_nofine=args.nofine,
-        if_featwarp=args.featwarp,
-        if_multiscan=args.multiscan,
-        if_multiscan4=args.multiscan4,
-        if_flip4scan=args.flip4scan,
-        if_tri6scan=args.tri6scan,
-        fusion_mode=args.fusion_mode,
-        shared_encoder=not args.no_shared_encoder,
-        if_direct_disp=args.direct_disp,
-    )
-    if args.load_model:
-        model.load_state_dict(torch.load(args.load_model))
+model = TransMorph.MambaMorphOriAnisoLapSiam(
+    config,
+    scan_order=args.scan_order,
+    if_featwarp=args.featwarp,
+    if_flip4scan=args.flip4scan,
+)
+if args.load_model:
+    model.load_state_dict(torch.load(args.load_model))
 
 if nb_gpus > 1:
     model = torch.nn.DataParallel(model)
