@@ -1,14 +1,14 @@
 # AnisoMamba-Reg
 [![Pytorch](https://img.shields.io/badge/Implemented%20in-Pytorch-red.svg)](https://pytorch.org/) <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-yellow.svg"></a>
 
-This repository is the official implementation of "AnisoMamba-Reg: Anisotropy-Aware Mamba Encoding for Unsupervised Deformable Registration of Cardiac Cine MRI" by Min Sung Lee, Hye Won Lee and Jin Kyu Gahm. The paper is in preparation.
+This repository is the official implementation of "AnisoMamba-Reg: A Mamba-Based Laplacian Pyramid Network for Unsupervised Deformable Registration of Anisotropic Cardiac Cine MRI" by Min Sung Lee, Hak Jin Lee, Hye Won Lee and Jin Kyu Gahm. The paper is in preparation.
 
 **Checkpoints are not released, so the models have to be retrained.**
 
 ## Highlights
 
 - Unsupervised registration of end-diastole and end-systole cardiac cine MRI. The segmentations are used only for validation and testing. Five-fold cross-validation on ACDC (test subjects 101-150).
-- A Flip4 scan: two scan orders, each forward and reversed, share one Mamba module per stage. The slice axis is never down-sampled (patch size (4, 4, 1)).
+- Slice-preserving design: the patch embedding (4, 4, 1), the patch merging (2, 2, 1) and the pyramid reduce the resolution only in-plane, so the slice axis is never down-sampled. The encoder uses a Flip4 scan (two in-plane scan orders, each forward and reversed, sharing one Mamba module per stage).
 - A Siamese shared encoder (sum and difference fusion) and a 4-level Laplacian-pyramid decoder with feature warping, 23,751,039 parameters. Trained with NCC, gradient, multi-scale NCC, inverse consistency and Jacobian folding penalty.
 
 ## Results
@@ -18,10 +18,13 @@ ACDC test set (50 subjects). Mean Dice (%) of RV, MYO and LV over both registrat
 | Method | Dice (%) |
 |---|---|
 | Initial (unregistered) | 58.14 |
-| MambaMorph | 74.12 ± 0.36 |
+| MambaMorph (w/o extractor) | 74.12 ± 0.36 |
 | LapWarp | 78.05 ± 0.36 |
+| LapWarp (our loss) | 80.04 ± 0.14 |
 | AnisoMamba-Reg (ours) | 80.43 ± 0.25 |
 | AnisoMamba-Reg (ours), flow ensemble of the five fold models | 80.86 |
+
+LapWarp (our loss) is LapWarp trained with the loss of AnisoMamba-Reg, without the inverse-consistency term.
 
 <div align=center><img width=100% src="./figures/qualitative_patient102_ensemble.png"/></div>
 
@@ -145,8 +148,8 @@ If you find this code useful, please cite our paper (the manuscript is in prepar
 
 ```bibtex
 @misc{lee2026anisomambareg,
-  title  = {AnisoMamba-Reg: Anisotropy-Aware Mamba Encoding for Unsupervised Deformable Registration of Cardiac Cine MRI},
-  author = {Lee, Min Sung and Lee, Hye Won and Gahm, Jin Kyu},
+  title  = {AnisoMamba-Reg: A Mamba-Based Laplacian Pyramid Network for Unsupervised Deformable Registration of Anisotropic Cardiac Cine MRI},
+  author = {Lee, Min Sung and Lee, Hak Jin and Lee, Hye Won and Gahm, Jin Kyu},
   year   = {2026},
   note   = {Manuscript in preparation}
 }
