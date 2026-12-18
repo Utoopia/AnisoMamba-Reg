@@ -119,11 +119,6 @@ python code/infer/infer_pair.py \
 - The per-subject results are written to `$EXP_ROOT/eval/ours_persubj.csv`.
 - `infer_pair.py` writes `out/warped.nii.gz` and `out/flow.npz` (voxel units). One checkpoint gives a single-model result. The header of `code/infer/infer_pair.py` lists all options.
 
-## Known Limitations
-
-- Results in the paper were obtained with seed 1234; exact reproduction is not guaranteed because of non-deterministic CUDA operations.
-- The details are in [`docs/TRAINING_DETAILS.md`](docs/TRAINING_DETAILS.md).
-
 ## Repository Structure
 
 ```
