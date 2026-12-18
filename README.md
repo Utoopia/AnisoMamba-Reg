@@ -28,7 +28,7 @@ LapWarp (our loss) is LapWarp trained with the loss of AnisoMamba-Reg, without t
 
 <div align=center><img width=100% src="./figures/qualitative_patient102_ensemble.png"/></div>
 
-Moving and fixed images and segmentations, the warped segmentations (top row) and the Jacobian determinant maps (bottom row) of patient102. Voxels with a determinant of 0 or less are outlined in yellow. The figure is derived from ACDC data (CC BY-NC-SA 4.0).
+Registration from ES to ED for one test case (patient150, slice 5): (a) moving image and segmentation and the warped segmentation of each method, with the fixed segmentation outlined in white; (b) fixed image and segmentation and the Jacobian determinant of each method, with voxels of a determinant of 0 or less outlined in yellow. The figure is derived from ACDC data (CC BY-NC-SA 4.0).
 
 ## Installation
 
